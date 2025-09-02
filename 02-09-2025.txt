@@ -1,0 +1,91 @@
+02-09-2025
+
+Usando Docker, grafana e frizbox - Objetivo: Monitorar desempenho da internet 
+
+
+Titulo dos gráficos para ajustar depois
+
+Router Information     | Informações do Roteador
+CPU Temp               | Temperatura da CPU
+Current Download       | Download Atual
+Current Upload         | Upload Atual
+Total Download         | Download Total
+Total Upload           | Upload Total
+Download Bandwidth     | Largura de Banda de Download
+Upload Bandwidth       | Largura de Banda de Upload
+Hourly Traffic         | Tráfego por Hora
+DSL Info               | Informações da Conexão DSL
+WLAN Clients           | Clientes Conectados via Wi-Fi
+Utilization            | Utilização de Recursos
+Energy Consumption     | Consumo de Energia
+Client List            | Lista de Dispositivos Conectados
+
+
+Estrutura de pastas 
+
+monitoramento/
+├── docker-compose.yml
+├── prometheus/
+│   └── prometheus.yml
+├── fritzbox_exporter/
+│   └── config.yml
+
+
+dados em cada arquivo 
+
+
+1. Docker composse.yml 
+código: 
+
+version: '3.8'
+
+services:
+  fritzbox_exporter:
+    image: pdreker/fritz_exporter
+    container_name: fritzbox_exporter
+    ports:
+      - "9787:9787"
+    volumes:
+      - ./fritzbox_exporter/config.yml:/config.yml
+    command: ["--config", "/config.yml"]
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+
+
+2. config.yml
+código: 
+
+fritz:
+  url: "http://192.168.178.1"
+  username: "seu_usuario"
+  password: "sua_senha"
+
+3. prometheus.yml
+código: 
+
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'fritzbox'
+    static_configs:
+      - targets: ['fritzbox_exporter:9787']
+
+
+Subir container: 
+docker-compose up -d
